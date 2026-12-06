@@ -289,7 +289,7 @@ def job(
 
     if "benchmarks" in blocks:
         for b_idx, name in enumerate(meta.get("benchmarks", [])):
-            if bench.ndim == 2 and b_idx < bench.shape[1] and (bench[:, b_idx] >= 0).all():
+            if bench.ndim == 2 and b_idx < bench.shape[1] and (bench[:, b_idx] >= 0).any():
                 t_b = meta.get("time_bench_s", {}).get(name, 0.0)
                 record(
                     "benchmarks",
