@@ -100,6 +100,4 @@ As tabelas, gráficos e testes estatísticos (Friedman + Nemenyi, Wilcoxon + Hol
 
 ## Documentação dos Resultados
 
-* Registro técnico completo das 5 fases: `docs/registro_evolucao_diferencial.md`
-* Seções e tabelas em LaTeX (IEEEtran): `docs/experimentos_resultados.tex`
 * Figuras consolidadas: `docs/figures/`
