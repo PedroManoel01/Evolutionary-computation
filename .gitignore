@@ -22,11 +22,15 @@ data/synthetic/*
 data/cache/*
 !data/cache/.gitkeep
 
-# Results
+# Results (mantidos apenas localmente)
+results/*
+!results/raw/
 results/raw/*
 !results/raw/.gitkeep
+!results/tables/
 results/tables/*
 !results/tables/.gitkeep
+!results/figures/
 results/figures/*
 !results/figures/.gitkeep
 
@@ -37,7 +41,3 @@ Thumbs.db
 
 # Weights & Biases
 wandb/
-
-# Local docs & pilot script
-Proposta_Projeto_CE.pdf
-scripts/pilot_baselines.py
