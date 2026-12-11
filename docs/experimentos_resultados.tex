@@ -1,0 +1,158 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{ifpdf}
+\ifCLASSINFOpdf
+  \usepackage[pdftex]{graphicx}
+\else
+\fi
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{algorithmic}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xltabular}
+
+\ifCLASSOPTIONcompsoc
+ \usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\else
+ \usepackage[caption=false,font=footnotesize]{subfig}
+\fi
+
+\usepackage{fixltx2e}
+\usepackage{dblfloatfix}
+\usepackage{url}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[style=ieee, backend=biber]{biblatex}
+% \addbibresource{bibliografia.bib}
+
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+\begin{document}
+
+\title{Algoritmos Evolucionários Dinâmicos para Ponderação de Ensembles Online sob \textit{Concept Drift}}
+
+\author{
+    [Autores da Equipe]
+}
+
+\maketitle
+
+% ============================================================================
+% SEÇÕES DE RESPONSABILIDADE: PLANEJAMENTO EXPERIMENTAL, ESTUDOS DE ABLAÇÃO,
+% RESULTADOS E ANÁLISE ESTATÍSTICA (calibrado para ~2 a 2,5 páginas em IEEEtran)
+% ============================================================================
+
+\section{Planejamento Experimental}
+\label{sec:experiments}
+
+A validação experimental foi conduzida sobre seis fluxos de dados da biblioteca River (v0.27): cinco bases sintéticas (SEA-Rec, STAGGER-Rec, AGR-Abr, AGR-Grad e RBF-Inc, entre $30.000$ e $50.000$ instâncias) e a base real Elec2 ($45.312$ instâncias). Para garantir pareamento estrito e reprodutibilidade ao longo de 30 sementes independentes por fluxo ($N = 180$ blocos), as matrizes de probabilidade $P \in \mathbb{R}^{n \times 8 \times C}$ produzidas em regime \textit{test-then-train} pelo conjunto fixo de 8 classificadores base foram pré-computadas e salvas em cache. Todos os otimizadores evolucionários (AG e DE no simplex $\Delta^8$, com parada em $G = 50$ gerações ou 10 gerações sem melhoria), estratégias pós-mudança (S1 a S6), detectores (par de ADWINs como padrão, DDM e Oráculo), linhas de base (B1 a B7) e métodos do estado da arte (DASE com detector HCDD, substituto RBFN e DE em blocos periódicos de $1.000$ instâncias; e implementação oficial do DETO via Processos Gaussianos em GPy/Emukit com $n_{\text{init}} = 12$ e $n_{\text{iter}} = 15$, preservando sua transferência original com tratamento de singularidade na fatoração de Cholesky) executaram por \textit{replay} vetorizado sobre exatamente o mesmo cache. As cerca de $79.000$ execuções prequenciais foram processadas em um Intel Core i5-14600K com 12 trabalhadores paralelos, \textit{threads} BLAS fixadas em 1 e gravação incremental de \textit{checkpoints}.
+
+O estudo desenrolou-se em cinco etapas sequenciais. Na primeira etapa ($10.080$ execuções), realizou-se um diagnóstico inicial com conjunto mínimo de avaliação $n_{\min} = 100$ comparando AG, DE preliminar (current-to-best/1/bin, $F = 0{,}5$, $CR = 0{,}9$), DASE e baselines B1 a B7, acompanhado por análise de sensibilidade univariada em SEA-Rec e AGR-Abr ($N$, $G$, taxa de imigrantes e $n_{\min} \in \{50, 100, 200\}$) e pela comparação entre os detectores ADWIN, DDM e Oráculo nas bases sintéticas. Na segunda etapa, a partir da evidência de sobreajuste em amostras curtas pós-mudança, repetiu-se a grade elevando o limiar mínimo para $n_{\min} = 500$ instâncias, equiparando o conjunto $E$ de AG, DE, DETO e B7 à janela de 500 exemplos usada por B4 e DASE.
+
+Fixado $n_{\min} = 500$, conduziram-se dois estudos sistemáticos de ablação sobre as 6 bases e 30 sementes. Na terceira etapa, a ablação da Evolução Diferencial ($21.960$ execuções) dividiu-se em um bloco estrutural fatorial ($8.640$ execuções) cruzando as oito variantes clássicas do DE --- mutações rand/1, best/1, current-to-best/1 e rand/2 combinadas aos cruzamentos binomial (bin) e exponencial (exp) --- com as estratégias S1 a S6, e um bloco paramétrico ($13.320$ execuções) sobre rand/1/bin e current-to-best/1/bin em S1, S4 e S6 variando $F \in \{0{,}3;\, 0{,}5;\, 0{,}8\}$ frente a \textit{dither} ($F \sim \mathcal{U}(0{,}5, 1{,}0)$), $CR \in \{0{,}3;\, 0{,}5;\, 0{,}7;\, 0{,}9\}$, $N \in \{15, 30, 50\}$ e, especificamente na hipermutação S4, o ruído gaussiano adicional $\sigma_{\text{hyper}} \in \{0{,}0;\, 0{,}1;\, 0{,}25;\, 0{,}5\}$ aplicado por 10 gerações junto a $F_{\text{hyper}} = 0{,}9$. Na quarta etapa, a ablação do Algoritmo Genético ($27.360$ execuções) avaliou no bloco estrutural ($6.480$ execuções) seis variantes --- geracional com elitismo $e \in \{0, 2, 5\}$, seleção $(\mu + \lambda)$, supressão de cruzamento ($p_c = 0$) e supressão de mutação ($p_m = 0$) --- contra S1 a S6, e no bloco paramétrico ($20.880$ execuções) comparou os regimes geracional e $(\mu + \lambda)$ em S1, S4 e S6 variando torneio $k \in \{2, 3, 5\}$, expansão BLX-$\alpha$ em $\alpha \in \{0{,}0;\, 0{,}25;\, 0{,}5;\, 0{,}75\}$, $p_c \in \{0{,}0;\, 0{,}5;\, 0{,}7;\, 0{,}9\}$, $\sigma \in \{0{,}05;\, 0{,}1;\, 0{,}2;\, 0{,}3\}$, $N \in \{15, 30, 50\}$ e $\sigma_{\text{hyper}} \in \{0{,}1;\, 0{,}25;\, 0{,}5;\, 0{,}8\}$ em S4.
+
+Por fim, a quinta etapa validou nas 6 bases e 30 sementes ($10.440$ execuções) as configurações vencedoras das ablações --- DE com current-to-best/1/exp, \textit{dither}, $CR = 0{,}5$, $\sigma_{\text{hyper}} = 0{,}1$ e $N = 30$; e AG geracional ($e = 2$) com $k = 3$, $\alpha = 0{,}25$, $p_c = 0{,}9$, $\sigma = 0{,}1$, $\sigma_{\text{hyper}} = 0{,}5$ e $N = 30$ ---, complementada pela execução do DETO oficial nas 5 bases sintéticas ($150$ execuções). A significância das diferenças de macro-F1 prequencial foi aferida pelo teste não paramétrico de Friedman seguido do pós-teste de Nemenyi ($\alpha = 0{,}05$) e por testes pareados de Wilcoxon sobre as 30 sementes por base com correção de Holm ($\alpha = 0{,}05$) e tamanho de efeito $\hat{A}_{12}$ de Vargha-Delaney.
+
+\section{Resultados e Análise}
+\label{sec:results}
+
+Os resultados consolidados de macro-F1 prequencial e tempo de execução constam na Tabela~\ref{tab:main_results}, enquanto as análises de significância de Friedman-Nemenyi e Wilcoxon-Holm são reportadas nas Tabelas~\ref{tab:nemenyi_matrix} e~\ref{tab:wilcoxon_holm}.
+
+\subsection{Impacto de $n_{\min}$, Detectores e Estudos de Ablação}
+Na bateria diagnóstica inicial ($n_{\min} = 100$), GA-S1 ($0{,}8576$) e DE-S4 ($0{,}8563$) empataram estatisticamente com a busca aleatória B7 ($0{,}8584$), ficando abaixo de DASE ($0{,}8659$) e B4 ($0{,}8764$). A análise de sensibilidade apontou $n_{\min}$ como o fator mais influente ($-0{,}0029$ em $n_{\min} = 50$ e $+0{,}0026$ em $n_{\min} = 200$), ao passo que o experimento de detectores revelou que o Oráculo era inferior a ADWIN e DDM sob $n_{\min} = 100$ (em STAGGER-Rec, $0{,}7690$ contra $0{,}8013$ do DDM; em AGR-Abr, $0{,}8363$ contra $0{,}8470$), pois otimizar em apenas 100 instâncias logo após a mudança sobreajusta os pesos antes que os modelos incrementais do comitê se readaptem. Ao elevar $n_{\min}$ para $500$ na segunda etapa, o Oráculo ganhou $5{,}63$ pontos percentuais em STAGGER-Rec ($0{,}8253$) e assumiu a liderança em três das quatro bases com mudanças pontuais, enquanto todos os métodos evolucionários avançaram de $1{,}34$ a $1{,}65$ ponto percentual (GA-S6 atingiu $0{,}8737$ e DE-S4 alcançou $0{,}8713$), superando estatisticamente DASE, B6 e B3 no teste de Friedman ($p = 6{,}5 \times 10^{-140}$).
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.15}
+\centering
+\caption{Macro-F1 prequencial médio ($\pm$ desvio padrão em 30 sementes, $n_{\min}=500$) e tempo médio de \textit{replay} por fluxo.}
+\label{tab:main_results}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\hline
+\textbf{Base} & \textbf{GA-S6} & \textbf{DE-S3} & \textbf{DE-S4} & \textbf{DETO} & \textbf{DASE} & \textbf{B4} & \textbf{B6} & \textbf{B3} & \textbf{B7} \\
+\hline
+AGR-Abr     & $0{,}8887{\pm}0{,}0122$ & $0{,}8799{\pm}0{,}0254$ & $0{,}8820{\pm}0{,}0226$ & $0{,}8798{\pm}0{,}0140$ & $0{,}8780{\pm}0{,}0079$ & $\mathbf{0{,}8890{\pm}0{,}0075}$ & $0{,}8737{\pm}0{,}0150$ & $0{,}8736{\pm}0{,}0151$ & $0{,}8844{\pm}0{,}0150$ \\
+AGR-Grad    & $0{,}8789{\pm}0{,}0111$ & $0{,}8745{\pm}0{,}0139$ & $0{,}8714{\pm}0{,}0173$ & $0{,}8582{\pm}0{,}0141$ & $0{,}8695{\pm}0{,}0047$ & $\mathbf{0{,}8854{\pm}0{,}0043}$ & $0{,}8661{\pm}0{,}0111$ & $0{,}8660{\pm}0{,}0112$ & $0{,}8762{\pm}0{,}0116$ \\
+RBF-Inc     & $0{,}9088{\pm}0{,}0169$ & $0{,}9094{\pm}0{,}0169$ & $0{,}9094{\pm}0{,}0169$ & $0{,}9086{\pm}0{,}0168$ & $0{,}8969{\pm}0{,}0173$ & $0{,}9098{\pm}0{,}0171$ & $0{,}9099{\pm}0{,}0172$ & $\mathbf{0{,}9101{\pm}0{,}0172}$ & $0{,}9091{\pm}0{,}0164$ \\
+SEA-Rec     & $0{,}8550{\pm}0{,}0055$ & $0{,}8554{\pm}0{,}0038$ & $0{,}8565{\pm}0{,}0036$ & $0{,}8531{\pm}0{,}0039$ & $\mathbf{0{,}8566{\pm}0{,}0020}$ & $0{,}8528{\pm}0{,}0021$ & $0{,}8413{\pm}0{,}0024$ & $0{,}8406{\pm}0{,}0025$ & $0{,}8561{\pm}0{,}0030$ \\
+STAGGER-Rec & $0{,}8512{\pm}0{,}0158$ & $0{,}8496{\pm}0{,}0148$ & $0{,}8487{\pm}0{,}0159$ & $0{,}8423{\pm}0{,}0266$ & $0{,}8275{\pm}0{,}0126$ & $\mathbf{0{,}8652{\pm}0{,}0104}$ & $0{,}8511{\pm}0{,}0201$ & $0{,}8512{\pm}0{,}0203$ & $0{,}8464{\pm}0{,}0150$ \\
+\hline
+Média 5 Sint. & 0,8765 & 0,8738 & 0,8736 & 0,8684 & 0,8657 & \textbf{0,8804} & 0,8684 & 0,8683 & 0,8744 \\
+Elec2 (Real)  & $0{,}8700{\pm}0{,}0023$ & $\mathbf{0{,}8704{\pm}0{,}0020}$ & $0{,}8703{\pm}0{,}0028$ & -- & $0{,}8669{\pm}0{,}0016$ & $0{,}8565{\pm}0{,}0014$ & $0{,}8470{\pm}0{,}0010$ & $0{,}8453{\pm}0{,}0000$ & $0{,}8664{\pm}0{,}0026$ \\
+Média 6 Bases & 0,8754 & 0,8732 & 0,8731 & -- & 0,8659 & \textbf{0,8764} & 0,8648 & 0,8645 & 0,8731 \\
+\hline
+\textit{Replay} (s) & 0,36 & 0,46 & 0,44 & 538,6 & 4,69 & 0,07 & 0,02 & 0,01 & 0,59 \\
+\hline
+\end{tabular}%
+}
+\vspace{2pt}
+\par\raggedright\scriptsize Nota: Nas 6 bases, B5 (ponderação por desempenho recente) e B1 (pesos uniformes) obtiveram médias globais de $0{,}8518$ e $0{,}8353$, respectivamente.
+\end{table*}
+
+Na ablação estrutural da Evolução Diferencial (Friedman sobre $N = 1.080$ blocos, $p = 3{,}2 \times 10^{-69}$, $CD = 0{,}319$), as variantes exploratórias rand/2/exp (posto $4{,}00$, média $0{,}8690$) e rand/2/bin (posto $4{,}08$, média $0{,}8696$) lideraram na média sobre S1 a S6 por não colapsarem em S2 e S5, onde best/1/bin recuou para $0{,}8338$. Contudo, sob reposição de diversidade em S4, current-to-best/1/exp atingiu o maior pico absoluto da grade ($0{,}8735$, 1\textsuperscript{o} posto em S4 com $p = 0{,}011$), com o cruzamento exponencial superando consistentemente o binomial. Na ablação paramétrica do DE, remover a perturbação gaussiana em S4 ($\sigma_{\text{hyper}} = 0{,}0$) derrubou current-to-best/1/bin para $0{,}8585$ (diversidade final de $0{,}030$), enquanto $\sigma_{\text{hyper}} = 0{,}1$ elevou o desempenho para $0{,}8734$ ($+1{,}49$ ponto percentual), confirmando que elevar apenas $F$ não escapa de populações convergidas ($x_{r_2} - x_{r_3} \approx 0$). Reduzir $CR$ para $0{,}3$--$0{,}5$ ($0{,}8729$--$0{,}8726$ contra $0{,}8699$ em $0{,}9$) e ativar \textit{dither} ($0{,}8715$) também produziu ganhos consistentes.
+
+Na ablação estrutural do Algoritmo Genético (Friedman $N = 1.080$, $p = 7{,}3 \times 10^{-80}$, $CD = 0{,}229$), a remoção da mutação gaussiana ($p_m = 0$) causou a maior degradação observada ($0{,}8724 \pm 0{,}0248$ para $0{,}8556 \pm 0{,}0399$, posto $4{,}50$), colapsando em S2, S4 e S5 ($\approx 0{,}840$). A supressão do cruzamento BLX-$\alpha$ ($p_c = 0$) teve impacto moderado ($0{,}8709$), e as variantes geracionais ($e = 0, 2, 5$) empataram estatisticamente com $(\mu + \lambda)$ ($0{,}8715$), embora $(\mu + \lambda)$ tenha comprimido fortemente a diversidade final ($0{,}028$ contra $0{,}104$). A dupla geracional $e = 2$ com S6 alcançou $0{,}8737$, e na etapa paramétrica reduzir a expansão do BLX-$\alpha$ de $0{,}5$ para $\alpha = 0{,}25$ obteve o máximo da ablação ($0{,}8742$), confirmando $k = 3$, $p_c = 0{,}9$, $\sigma = 0{,}1$, $N = 30$ e $\sigma_{\text{hyper}} = 0{,}5$ como pontos ótimos.
+
+\subsection{Desempenho Global, Escalabilidade e Análise Estatística}
+Na validação final otimizada (Tabela~\ref{tab:main_results}), os métodos evolucionários superaram amplamente B1, B5, B3, B6, DASE e DETO. Na base real Elec2, todas as estratégias evolucionárias venceram os baselines e o DASE: GA-S2 ($0{,}8706 \pm 0{,}0022$), DE-S2 ($0{,}8705 \pm 0{,}0024$), DE-S3 ($0{,}8704 \pm 0{,}0020$) e GA-S6 ($0{,}8700 \pm 0{,}0023$) registraram até $+1{,}41$ ponto percentual sobre B4 ($0{,}8565$) e $+2{,}53$ sobre B3 ($0{,}8453$). Em escalabilidade, GA-S6 ($0{,}36\text{ s}$) e DE-S3 ($0{,}46\text{ s}$) foram mais de dez vezes mais rápidos que o DASE ($4{,}69\text{ s}$) e mais de mil vezes mais rápidos que o DETO oficial ($538{,}6\text{ s}$ em média nas sintéticas, chegando a $1.077{,}9\text{ s}$ em STAGGER-Rec), além de superá-lo em macro-F1 ($0{,}8765$ e $0{,}8738$ contra $0{,}8684$). Como o Processo Gaussiano exato do DETO concatena as $S$ tarefas anteriores em uma soma de $S + 1$ núcleos ARD RBF, seu custo escala em torno de $\mathcal{O}(S^4)$ por evento, inviabilizando 30 sementes em fluxos reais com dezenas de disparos como o Elec2.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.12}
+\centering
+\caption{Posto médio de Friedman ($N = 180$, $p = 8{,}6 \times 10^{-151}$) e matriz de significância de Nemenyi ($CD = 0{,}895$, $\alpha = 0{,}05$).}
+\label{tab:nemenyi_matrix}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{lc|ccccccccc}
+\hline
+\textbf{Método} & \textbf{Posto} & \textbf{GA} & \textbf{B4} & \textbf{DE} & \textbf{B7} & \textbf{DA} & \textbf{B6} & \textbf{B3} & \textbf{B5} & \textbf{B1} \\
+\hline
+GA-S6 (GA) & \textbf{2,84} & -- & NS & NS & NS & S  & S  & S  & S  & S  \\
+B4         & 3,21          & NS & -- & NS & NS & S  & S  & S  & S  & S  \\
+DE-S3 (DE) & 3,34          & NS & NS & -- & NS & S  & S  & S  & S  & S  \\
+B7         & 3,64          & NS & NS & NS & -- & S  & S  & S  & S  & S  \\
+DASE (DA)  & 5,07          & S  & S  & S  & S  & -- & NS & NS & S  & S  \\
+B6         & 5,68          & S  & S  & S  & S  & NS & -- & NS & S  & S  \\
+B3         & 5,70          & S  & S  & S  & S  & NS & NS & -- & S  & S  \\
+B5         & 6,92          & S  & S  & S  & S  & S  & S  & S  & -- & S  \\
+B1         & 8,61          & S  & S  & S  & S  & S  & S  & S  & S  & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+O teste de Friedman sobre os $N = 180$ blocos rejeitou a hipótese nula ($p = 8{,}6 \times 10^{-151}$), e o pós-teste de Nemenyi ($CD = 0{,}895$, Tabela~\ref{tab:nemenyi_matrix}, onde ``S'' denota diferença significativa e ``NS'' ausência de diferença) posicionou GA-S6 em 1\textsuperscript{o} lugar global ($2{,}84$), formando com B4 ($3{,}21$), DE-S3 ($3{,}34$) e B7 ($3{,}64$) o bloco estatisticamente líder frente a DASE, B6, B3, B5 e B1. Repetindo Friedman nas cinco bases sintéticas com o DETO ($N = 150$, $p = 5{,}4 \times 10^{-123}$, $CD = 1{,}106$), GA-S6 (posto $3{,}41$) superou significativamente DETO ($5{,}13$) e DASE ($6{,}02$), enquanto DE-S3 ($4{,}05$) manteve vantagem sobre ambos. Na Tabela~\ref{tab:wilcoxon_holm}, o teste pareado de Wilcoxon com correção de Holm ($\alpha = 0{,}05$) e o efeito $\hat{A}_{12}$ confirmam que GA-S6 e DE-S3 não sofrem derrotas contra DASE (efeito grande e médio), DETO, B7, B6, B3, B5 ou B1, dividindo exatamente 2 vitórias, 2 empates e 2 derrotas frente a B4 (vencendo em Elec2 e SEA-Rec).
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.12}
+\centering
+\caption{Wilcoxon pareado com correção de Holm ($\alpha = 0{,}05$) e $\hat{A}_{12}$ médio de GA-S6 e DE-S3 por base.}
+\label{tab:wilcoxon_holm}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\hline
+& \multicolumn{2}{c}{\textbf{GA-S6 vs. Adversário}} & \multicolumn{2}{c}{\textbf{DE-S3 vs. Adversário}} \\
+\textbf{Adversário} & \textbf{V / E / D} & \textbf{$\hat{A}_{12}$ (Efeito)} & \textbf{V / E / D} & \textbf{$\hat{A}_{12}$ (Efeito)} \\
+\hline
+GA-S6 / DE-S3 & 0 / 6 / 0 & 0,528 (Desprez.) & 0 / 6 / 0 & 0,472 (Desprez.) \\
+B4            & 2 / 2 / 2 & 0,544 (Desprez.) & 2 / 2 / 2 & 0,516 (Desprez.) \\
+B7            & 1 / 5 / 0 & 0,597 (Pequeno)  & 1 / 5 / 0 & 0,562 (Pequeno)  \\
+DETO$^*$      & 2 / 3 / 0 & 0,653 (Médio)    & 1 / 4 / 0 & 0,622 (Pequeno)  \\
+DASE          & 5 / 1 / 0 & 0,738 (Grande)   & 3 / 3 / 0 & 0,703 (Médio)    \\
+B6            & 4 / 2 / 0 & 0,756 (Grande)   & 3 / 3 / 0 & 0,729 (Grande)   \\
+B3            & 4 / 2 / 0 & 0,756 (Grande)   & 3 / 3 / 0 & 0,728 (Grande)   \\
+B5            & 6 / 0 / 0 & 0,946 (Grande)   & 6 / 0 / 0 & 0,917 (Grande)   \\
+B1            & 6 / 0 / 0 & 0,985 (Grande)   & 6 / 0 / 0 & 0,970 (Grande)   \\
+\hline
+\multicolumn{5}{l}{\scriptsize $^*$Comparado nas 5 bases sintéticas; demais linhas sobre as 6 bases (30 sementes).}
+\end{tabular}
+\end{table}
+
+Por fim, o contraste entre as Tabelas~\ref{tab:main_results} e~\ref{tab:nemenyi_matrix} esclarece por que GA-S6 lidera o posto de Friedman ($2{,}84$ contra $3{,}21$) apesar de B4 exibir média global $0{,}0010$ superior: GA-S6 vence B4 em consistência ordinal em quatro das seis bases (Elec2, SEA-Rec, RBF-Inc e AGR-Abr), enquanto B4 despenca para o 5\textsuperscript{o} posto em Elec2 ($-1{,}35$ ponto percentual) e compensa na média abrindo margem localizada em STAGGER-Rec e AGR-Grad ao alternar continuamente nos vértices puros de $\Delta^8$ sem aguardar $n_{\min} = 500$. Em contraste, combinações convexas no interior do simplex capturam diversidade real sob ruído, favorecendo GA-S6 e DE-S3 em dados reais. Nota-se ainda menor variância entre sementes em GA-S6 frente a DE-S3 em AGR-Abr ($0{,}0122$ contra $0{,}0254$) pela mutação gaussiana isotrópica, bem como o fato de B7 empatar nos platôs discretos de $\Delta^8$ exigindo cerca do dobro de avaliações ($8.633$ contra $4.133$ de GA-S6 e $4.958$ de DE-S3) e perdendo significativamente no Elec2. Já DASE e DETO sofrem limitações estruturais de seus substitutos: o RBFN com 50 amostras do DASE suaviza excessivamente a paisagem em degraus do macro-F1, enquanto o DETO combina orçamento exíguo (27 avaliações reais por evento) à transferência negativa em novos conceitos (AGR-Grad: $0{,}8582$).
+
+\end{document}

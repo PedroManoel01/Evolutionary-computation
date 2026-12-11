@@ -18,13 +18,11 @@ from src.models.benchmarks import (
     create_srp,
     get_benchmark_names,
 )
-from src.models.ensemble import WeightedEnsemble
 from src.models.pool import MODEL_NAMES, build_model_pool, get_model_names
 
 __all__ = [
     "MODEL_NAMES",
     "BENCHMARK_NAMES",
-    "WeightedEnsemble",
     "build_model_pool",
     "get_model_names",
     "build_benchmarks",
