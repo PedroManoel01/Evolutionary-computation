@@ -129,6 +129,11 @@ def test_replay_runs_and_reacts():
     assert np.argmax(out.weights_final) == 1
     for b in ["B1", "B3", "B4", "B5", "B6"]:
         assert len(run_online_baseline(b, P, y)["y_hat"]) == n
+    out_b2 = run_triggered(P, y, [3000], ReplayConfig(strategy="S1", frozen=True), seed=0)
+    assert len(out_b2.y_hat) == n
+    assert len(out_b2.events) == 1 and out_b2.events[0]["initial"] is True
+    assert len(out_b2.detections) == 0
+    assert np.argmax(out_b2.weights_final) == 0
 
 
 @pytest.mark.parametrize("strategy", sorted(DE_STRATEGIES))

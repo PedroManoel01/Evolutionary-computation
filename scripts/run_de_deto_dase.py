@@ -282,10 +282,24 @@ def job(
             record("baselines", b, r["y_hat"], extra)
         out = run_triggered(
             P, y, drifts,
+            ReplayConfig(strategy="S1", optimizer="ga", frozen=True, ga=ga_cfg),
+            seed=seed,
+        )
+        record("baselines", "B2", out.y_hat, {}, out=out)
+        out = run_triggered(
+            P, y, drifts,
             ReplayConfig(n_min=n_min, strategy="S1", detector=detector, optimizer="random", ga=ga_cfg),
             seed=seed,
         )
         record("baselines", "B7", out.y_hat, {}, out=out, det_label=detector)
+
+    if "b2" in blocks and "baselines" not in blocks:
+        out = run_triggered(
+            P, y, drifts,
+            ReplayConfig(strategy="S1", optimizer="ga", frozen=True, ga=ga_cfg),
+            seed=seed,
+        )
+        record("baselines", "B2", out.y_hat, {}, out=out)
 
     if "benchmarks" in blocks:
         for b_idx, name in enumerate(meta.get("benchmarks", [])):
@@ -371,7 +385,7 @@ def parse_args() -> argparse.Namespace:
         "--blocks",
         nargs="+",
         default=["de", "ga", "deto", "dase", "baselines", "benchmarks", "detector", "sensitivity"],
-        choices=["de", "ga", "deto", "dase", "baselines", "benchmarks", "detector", "sensitivity"],
+        choices=["de", "ga", "deto", "dase", "baselines", "b2", "benchmarks", "detector", "sensitivity"],
     )
     ap.add_argument("--detector", choices=["adwin", "ddm", "oracle"], default="adwin")
     ap.add_argument(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import List
 
 from src.datasets.base import StreamDataset, chain_concept_drift_streams
-from src.datasets.real import create_credit_card, create_elec2
+from src.datasets.real import create_elec2
 from src.datasets.synthetic import (
     create_agr_abr,
     create_agr_grad,
@@ -24,7 +24,6 @@ SYNTHETIC_DATASET_NAMES: List[str] = [
 
 REAL_RIVER_DATASET_NAMES: List[str] = [
     "Elec2",
-    "CreditCard",
 ]
 
 DATASET_NAMES: List[str] = SYNTHETIC_DATASET_NAMES + REAL_RIVER_DATASET_NAMES
@@ -42,7 +41,7 @@ def build_dataset(name: str, seed: int = 42) -> StreamDataset:
 
     Args:
         name: Nome da base (ex.: 'SEA-Rec', 'STAGGER-Rec', 'AGR-Abr',
-              'AGR-Grad', 'RBF-Inc', 'Elec2', 'CreditCard').
+              'AGR-Grad', 'RBF-Inc', 'Elec2').
         seed: Semente usada na geração dos streams sintéticos.
     """
     key = name.lower().replace("_", "-")
@@ -58,8 +57,6 @@ def build_dataset(name: str, seed: int = 42) -> StreamDataset:
         return create_rbf_inc(seed=seed)
     if key == "elec2":
         return create_elec2()
-    if key == "creditcard":
-        return create_credit_card()
 
     raise ValueError(
         f"Dataset desconhecido: '{name}'. Disponíveis: {', '.join(DATASET_NAMES)}."
@@ -80,5 +77,4 @@ __all__ = [
     "create_agr_grad",
     "create_rbf_inc",
     "create_elec2",
-    "create_credit_card",
 ]
